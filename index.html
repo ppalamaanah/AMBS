@@ -50,10 +50,10 @@
                             <input type="password" x-model="loginPass" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Masukkan password...">
                         </div>
                         <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition-colors">
-                            Masuk Aplikasi
+                            LOGIN
                         </button>
                         <div class="text-center mt-3">
-                            <button type="button" @click="isRegisterMode = true; authError=''" class="text-sm text-emerald-600 hover:underline font-medium">Belum punya akun? Daftar di sini</button>
+                            <button type="button" @click="isRegisterMode = true; authError=''" class="text-sm text-emerald-600 hover:underline font-medium">Belum punya akun? Daftar di sini...</button>
                         </div>
                     </form>
                 </template>
@@ -340,8 +340,7 @@
         // ==========================================
         // URL GOOGLE APPS SCRIPT (HARDCODED)
         // ==========================================
-        // const HARDCODED_API_URL = 'https://script.google.com/macros/s/AKfycbx.../exec';
-        const HARDCODED_API_URL = 'https://script.google.com/macros/s/AKfycbxluPSrhuQyvqcLocmwLxXqX7N8CHqwGXQBRsbVSx5orzQ1qQoRVkUk0X4wCcyIHPOX_w/exec';
+        const HARDCODED_API_URL = 'https://script.google.com/macros/s/AKfycbx.../exec';
 
         const KAMAR_OPTIONS = ['Kelas 7', 'Kelas 8', 'Kelas 9', 'Kelas 10', 'Kelas 11', 'Kelas 12'];
         const KELAS_OPTIONS = ['Muqoddimah', 'Bacaan', 'Pegon', 'PraMakna', 'Lambatan', 'Cepatan', 'Saringan', 'PenembelanLambat', 'PenembelanCepat', 'MT'];
@@ -453,31 +452,49 @@
                         this.usersData = users;
                         localStorage.setItem('db_users', JSON.stringify(users));
 
-                        const found = users.find(u => u.username === this.loginUsername && u.password === this.loginPass);
+                        // PERBAIKAN: Mengubah semuanya menjadi teks (String) dan menghapus spasi berlebih (trim)
+                        // agar tidak ada masalah jika password berupa angka atau ada typo spasi di Spreadsheet
+                        const inputUser = String(this.loginUsername).trim();
+                        const inputPass = String(this.loginPass).trim();
+
+                        const found = users.find(u => {
+                            // Deteksi otomatis meskipun header di excel menggunakan huruf besar (Username / Password)
+                            const dbUser = String(u.username || u.Username || '').trim();
+                            const dbPass = String(u.password || u.Password || '').trim();
+                            
+                            return dbUser === inputUser && dbPass === inputPass;
+                        });
+
                         if (!found) {
                             this.authError = 'Username atau password salah!';
                             return;
                         }
-                        if (found.status !== 'Aktif') {
+                        
+                        // Perbaikan membaca Status dan Role (toleransi huruf besar)
+                        const dbStatus = String(found.status || found.Status || '').trim();
+                        const dbRole = String(found.role || found.Role || '').trim();
+                        
+                        if (dbStatus !== 'Aktif') {
                             this.authError = 'Akun Anda belum diaktifkan oleh Administrator.';
                             return;
                         }
 
                         this.isLoggedIn = true;
-                        this.loginRole = found.role;
-                        this.loginUsername = found.username;
-                        this.loginPinSantri = found.pinSantri || '';
+                        this.loginRole = dbRole;
+                        this.loginUsername = inputUser;
+                        this.loginPinSantri = String(found.pinSantri || found.PinSantri || '').trim();
 
                         localStorage.setItem('portal_auth', 'true');
-                        localStorage.setItem('portal_role', found.role);
-                        localStorage.setItem('portal_username', found.username);
-                        localStorage.setItem('portal_pin', found.pinSantri || '');
+                        localStorage.setItem('portal_role', this.loginRole);
+                        localStorage.setItem('portal_username', this.loginUsername);
+                        localStorage.setItem('portal_pin', this.loginPinSantri);
 
                         this.authError = '';
                         this.fetchAllDataFromSheet();
                         setTimeout(() => lucide.createIcons(), 100);
                     } catch (err) {
-                        this.authError = 'Gagal terhubung ke database spreadsheet.';
+                        this.authError = 'Gagal terhubung ke database spreadsheet. Pastikan URL API benar.';
+                        console.error(err);
                     }
                 },
 
