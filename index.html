@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Santri - Pondok Pesantren Al Amaanah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js for reactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Font Inter & Lucide Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="Logo AMBS.png">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-emerald-50/50 text-gray-800 antialiased" x-data="portalApp()">
+
+    <template x-if="alertMessage">
+        <div class="fixed top-5 right-5 z-50 bg-white border-l-4 border-emerald-600 shadow-xl rounded-xl p-4 max-w-sm flex items-center justify-between gap-4 animate-bounce">
+            <span class="text-sm font-medium text-gray-700" x-text="alertMessage"></span>
+            <button @click="alertMessage = ''" class="text-gray-400 hover:text-gray-600 font-bold">×</button>
+        </div>
+    </template>
+
+    <template x-if="!isLoggedIn">
+        <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 border-t-4 border-emerald-600">
+                <div class="text-center mb-6">
+                    <div class="bg-emerald-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600">
+                        <i data-lucide="shield" class="w-8 h-8"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800" x-text="isRegisterMode ? 'Daftar Akun Baru' : 'AMBS Portal'"></h2>
+                    <p class="text-emerald-600 font-medium text-sm">Pondok Pesantren Al Amaanah</p>
+                </div>
+
+                <div x-show="authError" class="bg-red-50 text-red-600 p-3 rounded-lg mb-4 text-sm text-center" x-text="authError"></div>
+
+                <!-- FORM LOGIN -->
+                <template x-if="!isRegisterMode">
+                    <form @submit.prevent="handleLogin" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Username / Email</label>
+                            <input type="text" x-model="loginUsername" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Masukkan username...">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                            <input type="password" x-model="loginPass" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Masukkan password...">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition-colors">
+                            Masuk Aplikasi
+                        </button>
+                        <div class="text-center mt-3">
+                            <button type="button" @click="isRegisterMode = true; authError=''" class="text-sm text-emerald-600 hover:underline font-medium">Belum punya akun? Daftar di sini</button>
+                        </div>
+                    </form>
+                </template>
+
+                <!-- FORM REGISTER -->
+                <template x-if="isRegisterMode">
+                    <form @submit.prevent="handleRegister" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Daftar Sebagai</label>
+                            <select x-model="regRole" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                                <option value="Wali Santri">Wali Santri</option>
+                                <option value="Pamong">Pamong</option>
+                                <option value="Administrator">Administrator</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                            <input type="text" x-model="regUsername" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Buat username...">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                            <input type="password" x-model="regPass" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Buat password...">
+                        </div>
+                        
+                        <!-- Input Khusus Wali Santri -->
+                        <template x-if="regRole === 'Wali Santri'">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">PIN / NIK Santri yang Diampu</label>
+                                <input type="text" x-model="regPinSantri" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Masukkan NIK atau NISM Santri...">
+                                <p class="text-xs text-gray-500 mt-1">Digunakan untuk memfilter data santri yang dapat Anda akses.</p>
+                            </div>
+                        </template>
+
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition-colors">
+                            Kirim Pendaftaran
+                        </button>
+                        <div class="text-center mt-3">
+                            <button type="button" @click="isRegisterMode = false; authError=''" class="text-sm text-emerald-600 hover:underline font-medium">Sudah punya akun? Masuk</button>
+                        </div>
+                    </form>
+                </template>
+            </div>
+        </div>
+    </template>
+
+    <template x-if="isLoggedIn">
+        <div class="flex h-screen overflow-hidden">
+            <!-- Sidebar -->
+            <aside class="fixed inset-y-0 left-0 bg-emerald-900 text-white w-64 transform transition-transform duration-300 z-30 md:relative md:translate-x-0 shadow-xl flex flex-col" :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+                <div class="flex items-center justify-between p-6 bg-emerald-950 border-b border-emerald-800">
+                    <div class="font-bold text-lg flex items-center gap-2">
+                        <i data-lucide="shield" class="w-5 h-5 text-emerald-400"></i> Al Amaanah
+                    </div>
+                    <button @click="sidebarOpen = false" class="md:hidden text-emerald-300 hover:text-white">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+                <div class="p-4 flex-1 overflow-y-auto">
+                    <div class="mb-6 px-4 py-3 bg-emerald-800/50 rounded-lg border border-emerald-700/50">
+                        <p class="text-xs text-emerald-300 uppercase tracking-wider mb-1">Pengguna / Peran</p>
+                        <p class="font-semibold text-sm" x-text="loginUsername + ' (' + loginRole + ')'"></p>
+                    </div>
+                    <nav class="space-y-1">
+                        <template x-for="menu in getMenus()">
+                            <button @click="activeMenu = menu.id; sidebarOpen = false" 
+                                class="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors"
+                                :class="activeMenu === menu.id ? 'bg-emerald-600 text-white shadow-md' : 'text-emerald-100 hover:bg-emerald-800/50'">
+                                <span x-html="menu.iconHtml"></span>
+                                <span x-text="menu.label"></span>
+                            </button>
+                        </template>
+                    </nav>
+                </div>
+                <div class="p-4 border-t border-emerald-800">
+                    <button @click="handleLogout" class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-500/10 hover:bg-red-500/20 text-red-200 rounded-lg transition-colors text-sm font-medium border border-red-500/20">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Content Area -->
+            <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+                <header class="bg-white border-b border-gray-100 py-4 px-6 flex items-center justify-between shadow-sm z-20">
+                    <div class="flex items-center gap-4">
+                        <button @click="sidebarOpen = true" class="md:hidden p-2 -ml-2 text-gray-500 hover:bg-gray-100 rounded-lg">
+                            <i data-lucide="menu" class="w-6 h-6"></i>
+                        </button>
+                        <h2 class="text-xl font-bold text-gray-800" x-text="activeMenu"></h2>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center font-bold text-sm" x-text="loginRole.charAt(0)"></div>
+                        <span class="text-sm font-medium text-gray-700 hidden sm:block" x-text="loginUsername"></span>
+                    </div>
+                </header>
+
+                <div class="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+                    <div class="max-w-7xl mx-auto">
+                        
+                        <!-- DASHBOARD HOME -->
+                        <template x-if="activeMenu === 'Dashboard'">
+                            <div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                                    <div class="bg-emerald-600 rounded-2xl p-6 text-white shadow-lg">
+                                        <p class="text-emerald-100 font-medium text-xs uppercase tracking-wider mb-1">Total Santri</p>
+                                        <p class="text-4xl font-bold" x-text="santriData.length">0</p>
+                                    </div>
+                                    <div class="bg-teal-600 rounded-2xl p-6 text-white shadow-lg">
+                                        <p class="text-teal-100 font-medium text-xs uppercase tracking-wider mb-1">Personil Kamar</p>
+                                        <p class="text-4xl font-bold" x-text="kamarData.length">0</p>
+                                    </div>
+                                    <div class="bg-green-700 rounded-2xl p-6 text-white shadow-lg">
+                                        <p class="text-green-100 font-medium text-xs uppercase tracking-wider mb-1">Personil Kelas</p>
+                                        <p class="text-4xl font-bold" x-text="kelasData.length">0</p>
+                                    </div>
+                                    <div class="bg-lime-700 rounded-2xl p-6 text-white shadow-lg">
+                                        <p class="text-lime-100 font-medium text-xs uppercase tracking-wider mb-1">Asuh Pamong</p>
+                                        <p class="text-4xl font-bold" x-text="pamongData.length">0</p>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                    <h3 class="text-lg font-bold text-gray-800 mb-2">Selamat Datang di Portal Santri Al Amaanah</h3>
+                                    <p class="text-gray-600 text-sm leading-relaxed" x-text="loginRole === 'Wali Santri' ? 'Anda masuk sebagai Wali Santri. Data yang ditampilkan telah diformat khusus berdasarkan PIN/NIK Santri yang Anda daftarkan.' : (loginRole === 'Pamong' ? 'Anda masuk sebagai Pamong. Data yang ditampilkan diformat khusus berdasarkan Kamar Ampuan dan Jenis Kelamin Anda.' : 'Kelola data santri, kamar, kelas, dan akun pengguna dengan mudah.')"></p>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- KELOLA USERS (HANYA ADMIN) -->
+                        <template x-if="activeMenu === 'Kelola Users'">
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                                    <h3 class="text-lg font-bold text-gray-800">Persetujuan & Manajemen Akun User</h3>
+                                    <button @click="fetchAllDataFromSheet()" class="text-xs bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg font-medium">Refresh Data</button>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-emerald-50 text-emerald-900 text-xs border-y border-emerald-100 uppercase tracking-wider">
+                                                <th class="py-3 px-4">No</th>
+                                                <th class="py-3 px-4">Username</th>
+                                                <th class="py-3 px-4">Role</th>
+                                                <th class="py-3 px-4">PIN / NIK Santri</th>
+                                                <th class="py-3 px-4">Status Akun</th>
+                                                <th class="py-3 px-4 text-right">Aksi Aktivasi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-50 text-sm">
+                                            <template x-for="(usr, index) in usersData">
+                                                <tr class="hover:bg-gray-50">
+                                                    <td class="py-3 px-4 text-gray-500" x-text="index + 1"></td>
+                                                    <td class="py-3 px-4 font-semibold text-gray-800" x-text="usr.username"></td>
+                                                    <td class="py-3 px-4 text-gray-600" x-text="usr.role"></td>
+                                                    <td class="py-3 px-4 text-gray-600" x-text="usr.pinSantri || '-'"></td>
+                                                    <td class="py-3 px-4">
+                                                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold" :class="usr.status === 'Aktif' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'" x-text="usr.status"></span>
+                                                    </td>
+                                                    <td class="py-3 px-4 text-right">
+                                                        <button @click="toggleUserStatus(usr)" class="px-3 py-1 rounded-lg text-xs font-medium text-white shadow-sm" :class="usr.status === 'Aktif' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'" x-text="usr.status === 'Aktif' ? 'Jadikan Tidak Aktif' : 'Set Aktif'"></button>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                            <template x-if="usersData.length === 0">
+                                                <tr><td colspan="6" class="py-8 text-center text-gray-400">Belum ada akun terdaftar.</td></tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- DATA TABLES VIEW (Santri, Kamar, Kelas, Pamong) -->
+                        <template x-if="activeMenu !== 'Dashboard' && activeMenu !== 'Kelola Users'">
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                                <div class="p-5 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                    <h3 class="text-lg font-bold text-gray-800" x-text="'Kelola ' + activeMenu"></h3>
+                                    <div class="flex w-full sm:w-auto gap-3">
+                                        <input type="text" x-model="searchQuery" placeholder="Cari data..." class="px-4 py-2 border border-gray-200 rounded-lg text-sm w-full sm:w-64 focus:ring-2 focus:ring-emerald-500 outline-none">
+                                        <template x-if="canEdit()">
+                                            <button @click="openModal(null)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 whitespace-nowrap transition-colors">
+                                                <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-emerald-50 text-emerald-900 text-xs border-y border-emerald-100 uppercase tracking-wider">
+                                                <th class="py-3 px-4 font-semibold">No</th>
+                                                <template x-for="col in getCurrentSchema().slice(0, 5)">
+                                                    <th class="py-3 px-4 font-semibold" x-text="col.label"></th>
+                                                </template>
+                                                <template x-if="canEdit()">
+                                                    <th class="py-3 px-4 font-semibold text-right">Aksi</th>
+                                                </template>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-50 text-sm">
+                                            <template x-for="(item, index) in getFilteredData()">
+                                                <tr class="hover:bg-gray-50 transition-colors">
+                                                    <td class="py-3 px-4 text-gray-500" x-text="index + 1"></td>
+                                                    <template x-for="col in getCurrentSchema().slice(0, 5)">
+                                                        <td class="py-3 px-4 text-gray-800 whitespace-nowrap" x-text="item[col.key] || '-'"></td>
+                                                    </template>
+                                                    <template x-if="canEdit()">
+                                                        <td class="py-3 px-4 text-right flex justify-end gap-2">
+                                                            <button @click="openModal(item)" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"><i data-lucide="edit" class="w-4 h-4"></i></button>
+                                                            <button @click="deleteItem(item)" class="p-1.5 text-red-600 hover:bg-red-50 rounded-md"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                                        </td>
+                                                    </template>
+                                                </tr>
+                                            </template>
+                                            <template x-if="getFilteredData().length === 0">
+                                                <tr>
+                                                    <td colspan="6" class="py-8 text-center text-gray-400">Tidak ada data ditemukan.</td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </template>
+
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- MODAL FORM -->
+        <template x-if="modalOpen">
+            <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+                <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl">
+                    <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-emerald-600 text-white rounded-t-2xl">
+                        <h3 class="font-bold text-lg" x-text="(editTarget ? 'Edit ' : 'Tambah ') + activeMenu"></h3>
+                        <button @click="modalOpen = false" class="p-1 hover:bg-emerald-700 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    
+                    <div class="p-6 overflow-y-auto flex-1">
+                        <form id="entryForm" @submit.prevent="saveItem" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <template x-for="field in getCurrentSchema()">
+                                <div class="flex flex-col">
+                                    <label class="text-xs font-semibold text-gray-600 mb-1 uppercase tracking-wider" x-text="field.label"></label>
+                                    
+                                    <template x-if="field.type === 'select'">
+                                        <select x-model="formData[field.key]" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <option value="">Pilih...</option>
+                                            <template x-for="opt in field.options">
+                                                <option :value="opt" x-text="opt"></option>
+                                            </template>
+                                        </select>
+                                    </template>
+
+                                    <template x-if="field.type === 'select-santri'">
+                                        <select x-model="formData[field.key]" @change="onSantriSelect($event.target.value)" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
+                                            <option value="">Pilih Santri...</option>
+                                            <template x-for="s in santriData">
+                                                <option :value="s.nism" x-text="s.nism + ' - ' + s.namaLengkap"></option>
+                                            </template>
+                                        </select>
+                                    </template>
+
+                                    <template x-if="field.type === 'readonly'">
+                                        <input type="text" x-model="formData[field.key]" readonly class="px-3 py-2 border border-gray-200 bg-gray-100 rounded-lg text-sm text-gray-500 cursor-not-allowed">
+                                    </template>
+
+                                    <template x-if="!field.type || field.type === 'text' || field.type === 'date' || field.type === 'number'">
+                                        <input :type="field.type || 'text'" x-model="formData[field.key]" class="px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500" :placeholder="'Masukkan ' + field.label.toLowerCase()">
+                                    </template>
+                                </div>
+                            </template>
+                        </form>
+                    </div>
+
+                    <div class="p-5 border-t border-gray-100 flex justify-end gap-3 bg-gray-50 rounded-b-2xl">
+                        <button type="button" @click="modalOpen = false" class="px-5 py-2 text-gray-600 font-medium hover:bg-gray-200 rounded-lg text-sm">Batal</button>
+                        <button form="entryForm" type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg text-sm shadow-sm">Simpan Data</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </template>
+
+    <script>
+        // ==========================================
+        // URL GOOGLE APPS SCRIPT (HARDCODED)
+        // ==========================================
+        // const HARDCODED_API_URL = 'https://script.google.com/macros/s/AKfycbx.../exec';
+        const HARDCODED_API_URL = 'https://script.google.com/macros/s/AKfycbxluPSrhuQyvqcLocmwLxXqX7N8CHqwGXQBRsbVSx5orzQ1qQoRVkUk0X4wCcyIHPOX_w/exec';
+
+        const KAMAR_OPTIONS = ['Kelas 7', 'Kelas 8', 'Kelas 9', 'Kelas 10', 'Kelas 11', 'Kelas 12'];
+        const KELAS_OPTIONS = ['Muqoddimah', 'Bacaan', 'Pegon', 'PraMakna', 'Lambatan', 'Cepatan', 'Saringan', 'PenembelanLambat', 'PenembelanCepat', 'MT'];
+        const STATUS_OPTIONS = ['Aktif', 'Keluar', 'Lulus'];
+
+        const SCHEMAS = {
+            'Data Santri': [
+                { key: 'nism', label: 'NISM' }, { key: 'namaLengkap', label: 'Nama Lengkap' }, { key: 'namaPanggilan', label: 'Nama Panggilan' },
+                { key: 'nik', label: 'NIK' }, { key: 'noKk', label: 'No KK' }, { key: 'jenisKelamin', label: 'Jenis Kelamin', type: 'select', options: ['Laki-laki', 'Perempuan'] },
+                { key: 'tempatLahir', label: 'Tempat Lahir' }, { key: 'tanggalLahir', label: 'Tanggal Lahir', type: 'date' },
+                { key: 'statusBelajar', label: 'Status Belajar', type: 'select', options: STATUS_OPTIONS },
+                { key: 'jenjangPendidikan', label: 'Jenjang Pendidikan' }, { key: 'instansiPendidikan', label: 'Instansi Pendidikan' },
+                { key: 'jurusan', label: 'Jurusan' }, { key: 'mulaiMengaji', label: 'Mulai Mengaji', type: 'date' },
+                { key: 'bahasaKeseharian', label: 'Bahasa Keseharian' }, { key: 'bahasaMakna', label: 'Bahasa Makna' },
+                { key: 'tinggiBadan', label: 'Tinggi Badan (cm)' }, { key: 'beratBadan', label: 'Berat Badan (kg)' },
+                { key: 'golonganDarah', label: 'Golongan Darah', type: 'select', options: ['A', 'B', 'AB', 'O', 'Tidak Tahu'] },
+                { key: 'riwayatSakit', label: 'Riwayat Sakit' }, { key: 'alergi', label: 'Alergi' },
+                { key: 'hobi', label: 'Hobi' }, { key: 'keahlian', label: 'Keahlian' },
+                { key: 'namaAyah', label: 'Nama Ayah' }, { key: 'statusHidupAyah', label: 'Status Hidup Ayah', type: 'select', options: ['Masih Hidup', 'Meninggal'] },
+                { key: 'pendidikanAyah', label: 'Pendidikan Ayah' }, { key: 'pekerjaanAyah', label: 'Pekerjaan Ayah' },
+                { key: 'namaIbu', label: 'Nama Ibu' }, { key: 'pekerjaanIbu', label: 'Pekerjaan Ibu' },
+                { key: 'statusHidupIbu', label: 'Status Hidup Ibu', type: 'select', options: ['Masih Hidup', 'Meninggal'] },
+                { key: 'pendidikanIbu', label: 'Pendidikan Ibu' }, { key: 'anakKeberapa', label: 'Anak Keberapa', type: 'number' },
+                { key: 'jumlahSaudara', label: 'Jumlah Saudara', type: 'number' }, { key: 'alamat', label: 'Alamat (Jalan/Dusun)' },
+                { key: 'rt', label: 'RT' }, { key: 'rw', label: 'RW' }, { key: 'desa', label: 'Desa' },
+                { key: 'kecamatan', label: 'Kecamatan' }, { key: 'kabupaten', label: 'Kabupaten' }, { key: 'provinsi', label: 'Provinsi' },
+                { key: 'sambungDaerah', label: 'Sambung Daerah' }, { key: 'sambungDesa', label: 'Sambung Desa' },
+                { key: 'sambungKelompok', label: 'Sambung Kelompok' }, { key: 'statusKeaktifan', label: 'Status Keaktifan', type: 'select', options: ['Aktif', 'Non-Aktif'] }
+            ],
+            'Personil Kamar': [
+                { key: 'kodeInput', label: 'Kode Input' }, { key: 'namaKamar', label: 'Nama Kamar', type: 'select', options: KAMAR_OPTIONS },
+                { key: 'nism', label: 'Pilih Santri (NISM)', type: 'select-santri' },
+                { key: 'namaSiswa', label: 'Nama Siswa', type: 'readonly' },
+                { key: 'statusKeaktifan', label: 'Status Keaktifan', type: 'select', options: ['Aktif', 'Non-Aktif'] }
+            ],
+            'Personil Kelas': [
+                { key: 'kodeInput', label: 'Kode Input' }, { key: 'namaKelas', label: 'Nama Kelas', type: 'select', options: KELAS_OPTIONS },
+                { key: 'nism', label: 'Pilih Santri (NISM)', type: 'select-santri' },
+                { key: 'namaSiswa', label: 'Nama Siswa', type: 'readonly' },
+                { key: 'statusKeaktifan', label: 'Status Keaktifan', type: 'select', options: ['Aktif', 'Non-Aktif'] }
+            ],
+            'Asuh Pamong': [
+                { key: 'kodePamong', label: 'Kode Pamong' }, { key: 'namaPamong', label: 'Nama Pamong' },
+                { key: 'jenisKelamin', label: 'Jenis Kelamin', type: 'select', options: ['Laki-laki', 'Perempuan'] },
+                { key: 'kamarAmpuan1', label: 'Kamar Ampuan 1', type: 'select', options: KAMAR_OPTIONS },
+                { key: 'kamarAmpuan2', label: 'Kamar Ampuan 2', type: 'select', options: ['', ...KAMAR_OPTIONS] },
+                { key: 'statusKeaktifan', label: 'Status Keaktifan', type: 'select', options: ['Aktif', 'Non-Aktif'] }
+            ]
+        };
+
+        function portalApp() {
+            return {
+                isLoggedIn: localStorage.getItem('portal_auth') === 'true',
+                loginRole: localStorage.getItem('portal_role') || '',
+                loginUsername: localStorage.getItem('portal_username') || '',
+                loginPinSantri: localStorage.getItem('portal_pin') || '',
+                
+                isRegisterMode: false,
+                authError: '',
+                loginUsernameInput: '',
+                loginPass: '',
+                
+                regRole: 'Wali Santri',
+                regUsername: '',
+                regPass: '',
+                regPinSantri: '',
+
+                apiUrl: HARDCODED_API_URL,
+                alertMessage: '',
+                
+                sidebarOpen: false,
+                activeMenu: 'Dashboard',
+                
+                santriData: JSON.parse(localStorage.getItem('db_santri') || '[]'),
+                kamarData: JSON.parse(localStorage.getItem('db_kamar') || '[]'),
+                kelasData: JSON.parse(localStorage.getItem('db_kelas') || '[]'),
+                pamongData: JSON.parse(localStorage.getItem('db_pamong') || '[]'),
+                usersData: JSON.parse(localStorage.getItem('db_users') || '[]'),
+
+                modalOpen: false,
+                editTarget: null,
+                formData: {},
+                searchQuery: '',
+
+                init() {
+                    setTimeout(() => lucide.createIcons(), 100);
+                    
+                    this.$watch('activeMenu', () => { setTimeout(() => lucide.createIcons(), 100); });
+                    this.$watch('modalOpen', () => { setTimeout(() => lucide.createIcons(), 100); });
+
+                    if (this.apiUrl && this.isLoggedIn) {
+                        this.fetchAllDataFromSheet();
+                    }
+                },
+
+                showAlert(msg) {
+                    this.alertMessage = msg;
+                    setTimeout(() => { this.alertMessage = ''; }, 4000);
+                },
+
+                async handleLogin() {
+                    if (!this.apiUrl || this.apiUrl.includes('AKfycbx...')) {
+                        this.authError = 'Harap ubah HARDCODED_API_URL dengan URL Google Apps Script Anda di dalam kode index.html.';
+                        return;
+                    }
+                    try {
+                        const res = await fetch(`${this.apiUrl}?action=getData&sheetName=Users`);
+                        const users = await res.json();
+                        this.usersData = users;
+                        localStorage.setItem('db_users', JSON.stringify(users));
+
+                        const found = users.find(u => u.username === this.loginUsername && u.password === this.loginPass);
+                        if (!found) {
+                            this.authError = 'Username atau password salah!';
+                            return;
+                        }
+                        if (found.status !== 'Aktif') {
+                            this.authError = 'Akun Anda belum diaktifkan oleh Administrator.';
+                            return;
+                        }
+
+                        this.isLoggedIn = true;
+                        this.loginRole = found.role;
+                        this.loginUsername = found.username;
+                        this.loginPinSantri = found.pinSantri || '';
+
+                        localStorage.setItem('portal_auth', 'true');
+                        localStorage.setItem('portal_role', found.role);
+                        localStorage.setItem('portal_username', found.username);
+                        localStorage.setItem('portal_pin', found.pinSantri || '');
+
+                        this.authError = '';
+                        this.fetchAllDataFromSheet();
+                        setTimeout(() => lucide.createIcons(), 100);
+                    } catch (err) {
+                        this.authError = 'Gagal terhubung ke database spreadsheet.';
+                    }
+                },
+
+                async handleRegister() {
+                    if (!this.apiUrl || this.apiUrl.includes('AKfycbx...')) {
+                        this.authError = 'Harap ubah HARDCODED_API_URL dengan URL Google Apps Script Anda di dalam kode index.html.';
+                        return;
+                    }
+                    try {
+                        const rowData = [
+                            'user_' + Date.now(),
+                            this.regUsername,
+                            this.regPass,
+                            this.regRole,
+                            this.regRole === 'Wali Santri' ? this.regPinSantri : '',
+                            'Tidak Aktif' // Status default tidak aktif
+                        ];
+
+                        await fetch(this.apiUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                action: 'insertData',
+                                sheetName: 'Users',
+                                rowData: rowData
+                            })
+                        });
+
+                        this.showAlert('Pendaftaran berhasil! Akun Anda berstatus Tidak Aktif menunggu persetujuan Administrator.');
+                        this.isRegisterMode = false;
+                        this.regUsername = '';
+                        this.regPass = '';
+                        this.regPinSantri = '';
+                        this.authError = '';
+                    } catch (err) {
+                        this.authError = 'Gagal melakukan pendaftaran.';
+                    }
+                },
+
+                handleLogout() {
+                    localStorage.clear();
+                    this.isLoggedIn = false;
+                    this.loginRole = '';
+                    this.loginUsername = '';
+                    this.loginPinSantri = '';
+                },
+
+                canEdit() {
+                    if (this.loginRole === 'Administrator') return true;
+                    if (this.loginRole === 'Pamong' && (this.activeMenu === 'Personil Kamar' || this.activeMenu === 'Personil Kelas')) return true;
+                    return false;
+                },
+
+                getMenus() {
+                    let menus = [
+                        { id: 'Dashboard', label: 'Dashboard', iconHtml: '<i data-lucide="home" class="w-5 h-5 opacity-80"></i>' },
+                        { id: 'Data Santri', label: 'Data Santri', iconHtml: '<i data-lucide="users" class="w-5 h-5 opacity-80"></i>' },
+                        { id: 'Personil Kamar', label: 'Personil Kamar', iconHtml: '<i data-lucide="home" class="w-5 h-5 opacity-80"></i>' },
+                        { id: 'Personil Kelas', label: 'Personil Kelas', iconHtml: '<i data-lucide="book-open" class="w-5 h-5 opacity-80"></i>' },
+                        { id: 'Asuh Pamong', label: 'Asuh Pamong', iconHtml: '<i data-lucide="user-check" class="w-5 h-5 opacity-80"></i>' },
+                    ];
+                    if (this.loginRole === 'Administrator') {
+                        menus.push({ id: 'Kelola Users', label: 'Kelola Users', iconHtml: '<i data-lucide="shield-alert" class="w-5 h-5 opacity-80"></i>' });
+                    }
+                    return menus;
+                },
+
+                getCurrentSchema() {
+                    return SCHEMAS[this.activeMenu] || [];
+                },
+
+                getSheetName() {
+                    if (this.activeMenu === 'Data Santri') return 'DataSantri';
+                    if (this.activeMenu === 'Personil Kamar') return 'DataKamar';
+                    if (this.activeMenu === 'Personil Kelas') return 'DataKelas';
+                    if (this.activeMenu === 'Asuh Pamong') return 'DataPamong';
+                    return '';
+                },
+
+                getCurrentDataArray() {
+                    let data = [];
+                    if (this.activeMenu === 'Data Santri') data = this.santriData;
+                    if (this.activeMenu === 'Personil Kamar') data = this.kamarData;
+                    if (this.activeMenu === 'Personil Kelas') data = this.kelasData;
+                    if (this.activeMenu === 'Asuh Pamong') data = this.pamongData;
+
+                    // 1. Filter khusus Wali Santri berdasarkan PIN/NIK/NISM Santri
+                    if (this.loginRole === 'Wali Santri' && this.loginPinSantri) {
+                        const pin = this.loginPinSantri.trim();
+                        if (this.activeMenu === 'Data Santri') {
+                            data = data.filter(s => String(s.nik).trim() === pin || String(s.nism).trim() === pin);
+                        } else if (this.activeMenu === 'Personil Kamar' || this.activeMenu === 'Personil Kelas') {
+                            data = data.filter(k => String(k.nism).trim() === pin);
+                        }
+                    }
+
+                    // 2. Filter khusus Pamong berdasarkan Kamar Ampuan & Jenis Kelamin Pamong
+                    if (this.loginRole === 'Pamong') {
+                        // Cari data pamong yang sedang login
+                        const currentPamong = this.pamongData.find(p => 
+                            String(p.namaPamong).toLowerCase() === String(this.loginUsername).toLowerCase() ||
+                            String(p.kodePamong).toLowerCase() === String(this.loginUsername).toLowerCase()
+                        );
+
+                        if (currentPamong) {
+                            const genderPamong = currentPamong.jenisKelamin; // 'Laki-laki' atau 'Perempuan'
+                            const kamar1 = currentPamong.kamarAmpuan1;
+                            const kamar2 = currentPamong.kamarAmpuan2;
+
+                            if (this.activeMenu === 'Data Santri') {
+                                // Filter santri yang berada di kamar ampuan DAN berjenis kelamin sama dengan pamong
+                                const allowedNismList = this.kamarData
+                                    .filter(k => k.namaKamar === kamar1 || k.namaKamar === kamar2)
+                                    .map(k => String(k.nism).trim());
+
+                                data = data.filter(s => {
+                                    const matchGender = !genderPamong || s.jenisKelamin === genderPamong;
+                                    const matchRoom = allowedNismList.includes(String(s.nism).trim());
+                                    return matchGender && matchRoom;
+                                });
+                            } else if (this.activeMenu === 'Personil Kamar' || this.activeMenu === 'Personil Kelas') {
+                                // Filter personil kamar/kelas sesuai kamar ampuan
+                                data = data.filter(item => item.namaKamar === kamar1 || item.namaKamar === kamar2);
+                            }
+                        }
+                    }
+
+                    return data;
+                },
+
+                setCurrentDataArray(arr) {
+                    if (this.activeMenu === 'Data Santri') this.santriData = arr;
+                    if (this.activeMenu === 'Personil Kamar') this.kamarData = arr;
+                    if (this.activeMenu === 'Personil Kelas') this.kelasData = arr;
+                    if (this.activeMenu === 'Asuh Pamong') this.pamongData = arr;
+                },
+
+                getFilteredData() {
+                    const data = this.getCurrentDataArray();
+                    if (!this.searchQuery) return data;
+                    const q = this.searchQuery.toLowerCase();
+                    return data.filter(item => Object.values(item).some(val => String(val).toLowerCase().includes(q)));
+                },
+
+                openModal(item) {
+                    this.editTarget = item ? item : null;
+                    this.formData = item ? { ...item } : {};
+                    this.modalOpen = true;
+                },
+
+                onSantriSelect(nism) {
+                    const found = this.santriData.find(s => s.nism === nism);
+                    if (found) {
+                        this.formData.namaSiswa = found.namaLengkap;
+                    } else {
+                        this.formData.namaSiswa = '';
+                    }
+                },
+
+                async fetchAllDataFromSheet() {
+                    if (!this.apiUrl || this.apiUrl.includes('AKfycbx...')) return;
+                    const sheets = ['DataSantri', 'DataKamar', 'DataKelas', 'DataPamong', 'Users'];
+                    for (let sName of sheets) {
+                        try {
+                            const res = await fetch(`${this.apiUrl}?action=getData&sheetName=${sName}`);
+                            const data = await res.json();
+                            if (sName === 'DataSantri') { this.santriData = data; localStorage.setItem('db_santri', JSON.stringify(data)); }
+                            if (sName === 'DataKamar') { this.kamarData = data; localStorage.setItem('db_kamar', JSON.stringify(data)); }
+                            if (sName === 'DataKelas') { this.kelasData = data; localStorage.setItem('db_kelas', JSON.stringify(data)); }
+                            if (sName === 'DataPamong') { this.pamongData = data; localStorage.setItem('db_pamong', JSON.stringify(data)); }
+                            if (sName === 'Users') { this.usersData = data; localStorage.setItem('db_users', JSON.stringify(data)); }
+                        } catch (err) {
+                            console.error("Gagal sinkronisasi dari Google Sheets:", err);
+                        }
+                    }
+                },
+
+                async toggleUserStatus(usr) {
+                    const newStatus = usr.status === 'Aktif' ? 'Tidak Aktif' : 'Aktif';
+                    const rowData = [usr.id || '', usr.username, usr.password, usr.role, usr.pinSantri || '', newStatus];
+                    try {
+                        await fetch(this.apiUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                action: 'updateData',
+                                sheetName: 'Users',
+                                rowIndex: usr._rowIndex,
+                                rowData: rowData
+                            })
+                        });
+                        await this.fetchAllDataFromSheet();
+                        this.showAlert('Status akun berhasil diubah.');
+                    } catch (err) {
+                        this.showAlert('Gagal mengubah status akun.');
+                    }
+                },
+
+                async saveItem() {
+                    let arr = [...this.getCurrentDataArray()];
+                    const schema = this.getCurrentSchema();
+                    const rowData = schema.map(f => this.formData[f.key] !== undefined ? this.formData[f.key] : '');
+
+                    if (this.apiUrl) {
+                        try {
+                            if (this.editTarget && this.editTarget._rowIndex) {
+                                await fetch(this.apiUrl, {
+                                    method: 'POST',
+                                    body: JSON.stringify({
+                                        action: 'updateData',
+                                        sheetName: this.getSheetName(),
+                                        rowIndex: this.editTarget._rowIndex,
+                                        rowData: rowData
+                                    })
+                                });
+                            } else {
+                                await fetch(this.apiUrl, {
+                                    method: 'POST',
+                                    body: JSON.stringify({
+                                        action: 'insertData',
+                                        sheetName: this.getSheetName(),
+                                        rowData: rowData
+                                    })
+                                });
+                            }
+                            await this.fetchAllDataFromSheet();
+                            this.showAlert('Data berhasil disimpan.');
+                        } catch (err) {
+                            this.showAlert('Gagal menyimpan ke server.');
+                        }
+                    }
+                    this.modalOpen = false;
+                },
+
+                async deleteItem(item) {
+                    if (confirm('Yakin ingin menghapus data ini?')) {
+                        if (this.apiUrl && item._rowIndex) {
+                            try {
+                                await fetch(this.apiUrl, {
+                                    method: 'POST',
+                                    body: JSON.stringify({
+                                        action: 'deleteData',
+                                        sheetName: this.getSheetName(),
+                                        rowIndex: item._rowIndex
+                                    })
+                                });
+                                await this.fetchAllDataFromSheet();
+                                this.showAlert('Data berhasil dihapus.');
+                            } catch (err) {
+                                this.showAlert('Gagal menghapus data.');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
